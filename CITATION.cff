@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Early Detection of the Central American Locust"
+abstract: "Open alert system that watches iNaturalist for identifications of Schistocerca piceifrons in the United States and the six Mexican border states and emails subscribers."
+authors:
+  - given-names: Jhin
+    family-names: "SURNAME"
+    affiliation: "The University of Texas Rio Grande Valley"
+version: 1.0.0
+date-released: 2026-12-27
+license: MIT
+keywords: [Schistocerca piceifrons, Central American locust, early detection, iNaturalist, invasive species, alerts]

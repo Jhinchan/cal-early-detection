@@ -1,0 +1,41 @@
+id,status,region,observed,year,taxon,quality,lat,lon,obscured,photos
+14326009,no current target ID,Nuevo León,2016-04-16,2016,Schistocerca,needs_id,25.7946243056,-100.3388442778,False,1
+17115578,unconfirmed,Tamaulipas,2018-09-24,2018,Schistocerca piceifrons,needs_id,23.7558798932,-99.1671517119,False,1
+21167893,no current target ID,Nuevo León,2019-02-21,2019,Schistocerca,needs_id,23.5782978805,-100.2238143235,False,3
+27521548,unconfirmed,Sonora,2019-06-23,2019,Schistocerca piceifrons,needs_id,29.1541754175,-110.9623007197,False,3
+48043040,suggested,Tamaulipas,2020-05-31,2020,Schistocerca americana,needs_id,23.7612485,-99.1327142,False,1
+68478636,confirmed,Tamaulipas,2021-01-22,2021,Schistocerca piceifrons,research,22.8376772714,-99.3986124205,False,1
+99842756,confirmed,Chihuahua,2021-10-30,2021,Schistocerca piceifrons,research,28.4560784763,-105.302214572,False,1
+110398283,suggested,United States,2022-03-31,2022,Schistocerca americana,research,34.788494,-86.76017,False,2
+116925373,confirmed,Nuevo León,2022-05-01,2022,Schistocerca piceifrons,research,25.6753605493,-100.3338667005,False,2
+122055640,confirmed,Tamaulipas,2022-06-06,2022,Schistocerca piceifrons,research,23.7289218185,-99.1231621507,False,1
+136169907,suggested,United States,2022-09-22,2022,Acrididae,needs_id,41.548519,-83.60967,False,1
+136921132,unconfirmed,Nuevo León,2022-09-29,2022,Schistocerca piceifrons,needs_id,25.4211256149,-99.9194485731,False,1
+178451960,suggested,United States,2023-08-09,2023,Schistocerca americana,research,34.2912477825,-85.1778099686,False,2
+185244020,suggested,United States,2023-09-27,2023,Acrididae,needs_id,36.3422325758,-94.3228670495,True,1
+189775299,confirmed,Tamaulipas,2023-08-31,2023,Schistocerca piceifrons,research,23.763403,-98.7088909,False,4
+191109484,suggested,United States,2023-09-24,2023,Schistocerca americana,needs_id,32.5186563783,-86.0046919866,False,1
+191675517,suggested,United States,2023-11-19,2023,Schistocerca americana,research,29.6412655868,-82.6185185964,False,1
+203986013,confirmed,Nuevo León,2024-03-25,2024,Schistocerca piceifrons,research,25.4089893488,-100.1288574189,False,1
+230583176,confirmed,Nuevo León,2024-07-20,2024,Schistocerca piceifrons,research,25.642712401,-100.3211838993,False,2
+241273817,suggested,United States,2024-09-12,2024,Schistocerca americana,needs_id,32.9867360218,-96.7426315695,False,1
+248145913,confirmed,Tamaulipas,2024-10-19,2024,Schistocerca piceifrons,research,22.3608783333,-97.8983783333,False,7
+285410349,suggested,United States,2025-05-30,2025,Schistocerca americana,needs_id,34.382472143,-85.6326110289,False,2
+297972556,confirmed,Nuevo León,2025-07-14,2025,Schistocerca piceifrons,research,25.1020399722,-100.1340419722,False,1
+306394771,suggested,United States,2025-08-11,2025,Schistocerca americana,needs_id,29.8817466124,-81.2742428276,False,3
+320076820,unconfirmed,Nuevo León,2021-08-28,2021,Schistocerca piceifrons,needs_id,25.7386252839,-100.3494418935,True,1
+320948306,casual,United States,,,Schistocerca piceifrons,casual,28.481232,-81.342794,False,1
+324206457,confirmed,Coahuila,2025-10-27,2025,Schistocerca piceifrons,research,25.4586786,-100.9247969,False,3
+324258612,suggested,United States,2025-10-31,2025,Schistocerca americana,needs_id,34.6859880228,-79.2016581818,False,1
+324650170,confirmed,Sonora,2025-11-02,2025,Schistocerca piceifrons,research,26.5786189123,-109.1654378548,False,1
+327880239,suggested,Tamaulipas,2025-11-23,2025,Schistocerca americana,needs_id,26.010633527,-98.2186297327,False,5
+338087008,suggested,United States,2026-02-06,2026,Schistocerca americana,needs_id,32.1515324265,-95.7650471546,False,1
+344793158,suggested,United States,2026-03-23,2026,Schistocerca americana,research,30.5815802095,-96.2695763167,False,1
+379238141,confirmed,Nuevo León,2026-07-07,2026,Schistocerca piceifrons,research,25.2205926376,-99.8551976681,False,1
+379248813,confirmed,Nuevo León,2026-07-07,2026,Schistocerca piceifrons,research,25.2211583199,-99.8552023619,False,1
+382396838,unconfirmed,Nuevo León,2026-07-15,2026,Schistocerca piceifrons,needs_id,25.6429483333,-100.1581183333,False,4
+395986360,suggested,Nuevo León,2026-08-16,2026,Schistocerca americana,needs_id,25.434185965,-100.169855713,False,1
+402495937,suggested,Sonora,2026-09-22,2026,Schistocerca,casual,29.0148134174,-111.1341029744,False,1
+404835297,suggested,United States,2026-09-17,2026,Schistocerca americana,needs_id,36.041779715,-78.911515607,False,1
+408567634,confirmed,Nuevo León,2026-10-08,2026,Schistocerca piceifrons,research,25.6737627,-100.2989397,False,3
+421382388,unconfirmed,Sonora,2026-11-27,2026,Schistocerca piceifrons,needs_id,27.4948555864,-109.9658837914,False,1

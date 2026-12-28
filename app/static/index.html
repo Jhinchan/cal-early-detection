@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Early Detection of the Central American Locust — Schistocerca piceifrons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --ink: #1F2614;
+    --olive: #3B4A24;
+    --sage: #E9EDE0;
+    --paper: #F7F8F3;
+    --locust: #D9B310;
+    --gbif: #2F6F8F;
+    --inat: #74AC00;
+    --line: #C9D1B8;
+    --muted: #5C6650;
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "Public Sans", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 16px/1.55 var(--body); color: var(--ink); background: var(--sage); }
+  a { color: var(--gbif); }
+  :focus-visible { outline: 3px solid var(--locust); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  header {
+    background: var(--olive); color: var(--sage);
+    padding: 18px clamp(16px, 4vw, 40px);
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px;
+    border-bottom: 6px solid var(--locust);
+  }
+  header h1 { font: 700 clamp(30px, 5vw, 48px)/1 var(--display); margin: 0; letter-spacing: .01em; }
+  header p { margin: 0; color: #CBD4B4; }
+  header em { color: var(--sage); }
+  #updated { margin-left: auto; font-size: 14px; }
+
+  /* ---------- monitor ---------- */
+  .monitor {
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px;
+    min-height: 72vh; background: var(--paper);
+  }
+  #map { min-height: 72vh; background: #cfd6c0; }
+  #map .notice { padding: 24px; max-width: 46ch; }
+  aside { border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 22px; }
+  aside h2 { font: 600 22px/1.1 var(--display); margin: 0 0 8px; }
+
+  .segmented { display: flex; border: 2px solid var(--olive); border-radius: 6px; overflow: hidden; }
+  .segmented button {
+    flex: 1; border: 0; padding: 9px 0; font: 600 15px var(--body);
+    background: transparent; color: var(--olive); cursor: pointer;
+  }
+  .segmented button[aria-pressed="true"] { background: var(--olive); color: var(--sage); }
+
+  .sources label { display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink); }
+  .sources .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .years { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .years label { font-size: 14px; color: var(--muted); }
+  .years select { width: 100%; padding: 6px; font: inherit; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+
+  .total { font: 700 56px/1 var(--display); }
+  .total + p { margin: 2px 0 0; color: var(--muted); }
+  .hist { display: flex; align-items: flex-end; gap: 2px; height: 80px; margin-top: 14px; }
+  .hist div { flex: 1; background: var(--locust); min-height: 2px; }
+  .hist-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+  /* ---------- tabs ---------- */
+  .tabs { display: flex; gap: 4px; padding: 0 clamp(16px, 4vw, 40px); background: var(--olive); }
+  .tabs button {
+    border: 0; padding: 10px 18px 12px; font: 600 18px/1 var(--display); letter-spacing: .02em;
+    background: transparent; color: #CBD4B4; cursor: pointer; border-radius: 6px 6px 0 0;
+  }
+  .tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+  .panel { display: flex; flex-direction: column; gap: 22px; }
+  .panel[hidden] { display: none; }
+  .toggle { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+
+  /* ---------- progress ---------- */
+  .unid { font: 700 64px/1 var(--display); color: var(--ink); }
+  .unid + p { margin: 2px 0 0; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+  .kpis dt { font-size: 13px; color: var(--muted); }
+  .kpis dd { margin: 0; font: 600 26px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .idbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); margin-top: 8px; }
+  .idbar span:first-child { background: var(--olive); }
+  .idbar span:last-child { background: var(--locust); }
+  .idlegend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .areas { list-style: none; margin: 0; padding: 0; }
+  .areas li { border-top: 1px solid var(--line); }
+  .areas button {
+    width: 100%; text-align: left; background: none; border: 0; padding: 10px 0; cursor: pointer;
+    font: inherit; color: inherit; display: grid; grid-template-columns: 14px 1fr auto; gap: 4px 10px; align-items: center;
+  }
+  .areas .ring { width: 14px; height: 14px; border-radius: 50%; border: 3px solid; }
+  .areas small { grid-column: 2 / -1; color: var(--muted); }
+  .status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--sage); }
+  .stack { display: flex; align-items: flex-end; gap: 3px; height: 80px; margin-top: 10px; }
+  .stack div { flex: 1; display: flex; flex-direction: column-reverse; min-height: 2px; }
+  .stack i { display: block; }
+  .stack i.id { background: var(--olive); }
+  .stack i.un { background: var(--locust); }
+  details.log summary { cursor: pointer; font: 600 18px var(--display); }
+  details.log form { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  details.log label { font-size: 13px; margin-bottom: 2px; }
+  details.log input, details.log select, details.log textarea { padding: 7px; font-size: 14px; }
+  #logMsg { margin: 0; font-size: 14px; font-weight: 600; }
+  #logMsg.ok { color: #3E6B00; } #logMsg.err { color: #9A2B12; }
+
+  /* ---------- sections ---------- */
+  section.band { padding: 48px clamp(16px, 4vw, 40px); }
+  section.band > h2 { font: 700 clamp(28px, 4vw, 38px)/1.1 var(--display); margin: 0 0 6px; }
+  .lede { max-width: 62ch; margin: 0 0 28px; color: var(--muted); }
+
+  #report { background: var(--paper); border-top: 1px solid var(--line); }
+  form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; max-width: 960px; }
+  .full { grid-column: 1 / -1; }
+  form label { display: block; font-weight: 600; margin-bottom: 4px; }
+  form .hint { font-weight: 400; color: var(--muted); font-size: 14px; }
+  input[type=text], input[type=email], input[type=date], input[type=number], select, textarea {
+    width: 100%; padding: 10px; font: inherit; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 4px; background: #fff;
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .drop {
+    border: 2px dashed var(--olive); border-radius: 8px; padding: 28px; text-align: center;
+    background: var(--sage); cursor: pointer;
+  }
+  .drop.over { background: #fbf3cf; border-color: var(--locust); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .thumbs figure { margin: 0; position: relative; }
+  .thumbs img { width: 96px; height: 96px; object-fit: cover; border-radius: 4px; display: block; }
+  .thumbs button {
+    position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+    border: 0; background: rgba(31,38,20,.85); color: #fff; cursor: pointer;
+  }
+  .loc { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; }
+  .btn {
+    padding: 10px 16px; font: 600 15px var(--body); border-radius: 4px; cursor: pointer;
+    border: 2px solid var(--olive); background: transparent; color: var(--olive); white-space: nowrap;
+  }
+  .btn.primary { background: var(--olive); color: var(--sage); padding: 12px 28px; font-size: 16px; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+  .consent input { margin-top: 5px; }
+  #formMsg { margin: 0; font-weight: 600; }
+  #formMsg.ok { color: #3E6B00; }
+  #formMsg.err { color: #9A2B12; }
+
+  #about { background: var(--olive); color: var(--sage); }
+  #about a { color: var(--locust); }
+  #about .lede { color: #CBD4B4; }
+  .about-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; max-width: 1100px; }
+  .about-grid h3 { font: 600 22px/1.2 var(--display); margin: 0 0 6px; color: #fff; }
+  .about-grid p { margin: 0; max-width: 40ch; }
+  footer { padding: 18px clamp(16px, 4vw, 40px); background: var(--ink); color: #A9B394; font-size: 14px; }
+
+  .leaflet-popup-content { font: 14px/1.4 var(--body); max-width: 240px; color: var(--ink); }
+  .leaflet-popup-content img { width: 100%; border-radius: 4px; margin-bottom: 6px; }
+  .leaflet-popup-content strong { display: block; font-size: 15px; }
+  #map { z-index: 0; }
+
+  body.picking #map { cursor: crosshair; }
+  #pickBanner {
+    display: none; position: sticky; top: 0; z-index: 5; background: var(--locust); color: var(--ink);
+    padding: 10px 16px; font-weight: 600; text-align: center;
+  }
+  body.picking #pickBanner { display: block; }
+
+  @media (max-width: 860px) {
+    .monitor { grid-template-columns: 1fr; }
+    #map { min-height: 60vh; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    form, .about-grid { grid-template-columns: 1fr; }
+    .loc { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<div id="pickBanner" role="status">Tap the map where you saw the locusts. <button class="btn" id="cancelPick" type="button">Cancel</button></div>
+
+<header>
+  <h1>Early Detection of the Central American Locust</h1>
+  <p>Sightings of the Central American locust, <em>Schistocerca piceifrons</em>, from Mexico to Panama</p>
+  <p id="updated">Loading records…</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Dashboard views">
+  <button role="tab" id="tab-sightings" aria-controls="panel-sightings" aria-selected="true">Sightings</button>
+  <button role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="false" tabindex="-1">Team progress</button>
+</nav>
+
+<div class="monitor">
+  <div id="map" aria-label="Map of locust sightings"></div>
+  <aside>
+    <div>
+      <h2>Map view</h2>
+      <div class="segmented" role="group" aria-label="Map imagery">
+        <button type="button" data-type="terrain" aria-pressed="true">Terrain</button>
+        <button type="button" data-type="satellite" aria-pressed="false">Satellite</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-sightings" role="tabpanel" aria-labelledby="tab-sightings">
+    <label class="toggle"><input type="checkbox" id="showAreas"> Show our search areas</label>
+
+    <div class="sources">
+      <h2>Sources</h2>
+      <label><input type="checkbox" value="GBIF" checked><span class="dot" style="background:var(--gbif)"></span>GBIF<span class="n" id="nGBIF">–</span></label>
+      <label><input type="checkbox" value="iNaturalist" checked><span class="dot" style="background:var(--inat)"></span>iNaturalist<span class="n" id="niNaturalist">–</span></label>
+    </div>
+
+    <div>
+      <h2>Years</h2>
+      <div class="years">
+        <div><label for="yFrom">From</label><select id="yFrom"></select></div>
+        <div><label for="yTo">To</label><select id="yTo"></select></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="total" id="shown">–</div>
+      <p>records shown, <span id="recent">–</span> in the last 12 months</p>
+      <div class="hist" id="hist" aria-hidden="true"></div>
+      <div class="hist-axis"><span id="hMin"></span><span id="hMax"></span></div>
+    </div>
+    </div>
+
+    <div class="panel" id="panel-progress" role="tabpanel" aria-labelledby="tab-progress" hidden>
+      <div>
+        <div class="unid" id="pUnid">–</div>
+        <p>specimens caught that still need identifying</p>
+        <div class="idbar" aria-hidden="true"><span id="barId"></span><span id="barUn"></span></div>
+        <div class="idlegend"><span id="pctId">Identified</span><span>Unidentified</span></div>
+      </div>
+
+      <dl class="kpis">
+        <div><dt>Specimens caught</dt><dd id="pTotal">–</dd></div>
+        <div><dt><i>S. piceifrons</i> confirmed</dt><dd id="pTarget">–</dd></div>
+        <div><dt>Other species identified</dt><dd id="pOther">–</dd></div>
+        <div><dt>Survey days</dt><dd id="pDays">–</dd></div>
+        <div><dt>Area searched</dt><dd id="pKm">–</dd></div>
+        <div><dt>Areas active</dt><dd id="pActive">–</dd></div>
+      </dl>
+
+      <div>
+        <h2>Catches by month</h2>
+        <div class="stack" id="pStack" aria-hidden="true"></div>
+        <div class="hist-axis"><span id="sMin"></span><span id="sMax"></span></div>
+      </div>
+
+      <div>
+        <h2>Search areas</h2>
+        <ul class="areas" id="areaList"></ul>
+      </div>
+
+      <details class="log">
+        <summary>Log a catch</summary>
+        <form id="catchForm">
+          <div><label for="cDate">Date</label><input type="date" id="cDate" name="date" required></div>
+          <div><label for="cArea">Area</label><select id="cArea" name="area_id" required></select></div>
+          <div><label for="cTarget"><i>S. piceifrons</i></label><input type="number" min="0" id="cTarget" name="piceifrons" value="0"></div>
+          <div><label for="cOther">Other identified</label><input type="number" min="0" id="cOther" name="other_identified" value="0"></div>
+          <div><label for="cUn">Unidentified</label><input type="number" min="0" id="cUn" name="unidentified" value="0"></div>
+          <div><label for="cCrew">Crew</label><input type="text" id="cCrew" name="crew"></div>
+          <div class="full"><label for="cNotes">Notes</label><textarea id="cNotes" name="notes" style="min-height:60px"></textarea></div>
+          <div class="full"><label for="cToken">Team code</label><input type="password" id="cToken" autocomplete="off"></div>
+          <div class="full"><button class="btn" type="submit">Save catch</button> <p id="logMsg" role="status" aria-live="polite"></p></div>
+        </form>
+      </details>
+    </div>
+  </aside>
+</div>
+
+<section class="band" id="report">
+  <h2>Report a sighting</h2>
+  <p class="lede">Seen hoppers or a swarm? Send us your photos. Our team reviews every submission before it's added to the map, and we may email you with questions.</p>
+
+  <form id="uploadForm" novalidate>
+    <div class="full">
+      <label for="photos">Photos <span class="hint">up to 5, JPEG, PNG, WebP or HEIC, 15 MB each</span></label>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="dropText">
+        <input type="file" id="photos" accept="image/*" multiple>
+        <span id="dropText">Drag photos here, or tap to choose them</span>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div>
+      <label for="observed_on">Date seen</label>
+      <input type="date" id="observed_on" name="observed_on">
+    </div>
+    <div>
+      <label for="stage">Life stage</label>
+      <select id="stage" name="stage">
+        <option value="">Not sure</option>
+        <option>Hoppers (no wings)</option>
+        <option>Adults, scattered</option>
+        <option>Adults, swarm</option>
+        <option>Egg laying</option>
+      </select>
+    </div>
+
+    <div class="full">
+      <label>Where <span class="hint">pick a point on the map or use your current location</span></label>
+      <div class="loc">
+        <input type="number" step="any" id="lat" name="lat" placeholder="Latitude" aria-label="Latitude">
+        <input type="number" step="any" id="lng" name="lng" placeholder="Longitude" aria-label="Longitude">
+        <button type="button" class="btn" id="pickBtn">Pick on map</button>
+        <button type="button" class="btn" id="geoBtn">Use my location</button>
+      </div>
+    </div>
+
+    <div>
+      <label for="count">Roughly how many?</label>
+      <select id="count" name="count">
+        <option value="">Not sure</option>
+        <option>1–10</option><option>10–100</option><option>100–1,000</option><option>More than 1,000</option>
+      </select>
+    </div>
+    <div></div>
+
+    <div>
+      <label for="name">Your name <span class="hint">optional</span></label>
+      <input type="text" id="name" name="name" autocomplete="name">
+    </div>
+    <div>
+      <label for="email">Email <span class="hint">so we can follow up</span></label>
+      <input type="email" id="email" name="email" autocomplete="email">
+    </div>
+
+    <div class="full">
+      <label for="notes">Notes <span class="hint">crops affected, vegetation, weather, anything unusual</span></label>
+      <textarea id="notes" name="notes"></textarea>
+    </div>
+
+    <label class="consent full"><input type="checkbox" id="consent"> I took these photos and agree to share them with the Early Detection of the Central American Locust team for research.</label>
+
+    <div class="full" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <button type="submit" class="btn primary" id="sendBtn">Send for review</button>
+      <p id="formMsg" role="status" aria-live="polite"></p>
+    </div>
+  </form>
+</section>
+
+<section class="band" id="about">
+  <h2>About us</h2>
+  <p class="lede">Replace this paragraph with your team's mission. For example: we track outbreaks of the Central American locust so farmers and agencies can respond before hoppers become swarms.</p>
+  <div class="about-grid">
+    <div>
+      <h3>Who we are</h3>
+      <p>Your organization, lab or agency, the people involved, and the regions you work in.</p>
+    </div>
+    <div>
+      <h3>Where the data comes from</h3>
+      <p>Occurrence records from <a href="https://www.gbif.org">GBIF</a> and <a href="https://www.inaturalist.org">iNaturalist</a>, refreshed daily, plus reviewed reports sent through this page.</p>
+    </div>
+    <div>
+      <h3>Contact</h3>
+      <p>team@example.org<br>Add a phone number or field office address here.</p>
+    </div>
+  </div>
+</section>
+
+<footer>Occurrence data © their respective contributors via GBIF.org and iNaturalist.org. Check each record's license before reuse.</footer>
+
+<script>
+const COLORS = { GBIF: "#2F6F8F", iNaturalist: "#74AC00" };
+const state = { sources: new Set(["GBIF", "iNaturalist"]), yFrom: null, yTo: null, picking: false };
+let map, pickMarker, features = [];
+
+// ---------- boot ----------
+setTimeout(async function init() {
+  initMap();
+  await Promise.all([loadData(), loadProgress()]);
+}, 0);
+
+async function loadData() {
+  const res = await fetch("/api/occurrences");
+  const geo = await res.json();
+  features = geo.features || [];
+  const meta = geo.metadata || {};
+  document.getElementById("updated").textContent = res.status === 202
+    ? "Downloading records for the first time. Refresh in a few minutes."
+    : `Updated ${meta.updated ? new Date(meta.updated).toLocaleDateString() : "–"}`;
+
+  for (const src of ["GBIF", "iNaturalist"])
+    document.getElementById("n" + src).textContent =
+      features.filter(f => f.properties.source === src).length.toLocaleString();
+
+  const years = features.map(f => f.properties.year).filter(Boolean);
+  const min = years.length ? Math.min(...years) : new Date().getFullYear();
+  const max = years.length ? Math.max(...years) : new Date().getFullYear();
+  for (const id of ["yFrom", "yTo"]) {
+    const sel = document.getElementById(id);
+    for (let y = min; y <= max; y++) sel.add(new Option(y, y));
+  }
+  document.getElementById("yFrom").value = state.yFrom = min;
+  document.getElementById("yTo").value = state.yTo = max;
+  refresh();
+}
+
+const ESRI_CREDIT = "Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community";
+const BASEMAPS = {
+  terrain: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    maxZoom: 17,
+    attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'
+  }),
+  satellite: L.layerGroup([
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19, attribution: ESRI_CREDIT }),
+    // place names and borders on top of the imagery
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19 })
+  ])
+};
+let pointsLayer, currentBase;
+
+function initMap() {
+  map = L.map("map", { preferCanvas: true, worldCopyJump: true }).setView([15.5, -89], 5);
+  setBasemap("terrain");
+  pointsLayer = L.layerGroup().addTo(map);
+  map.on("click", e => { if (state.picking) setPick(e.latlng); });
+  drawAreas();
+}
+
+function setBasemap(name) {
+  if (currentBase) map.removeLayer(currentBase);
+  currentBase = BASEMAPS[name].addTo(map);
+}
+
+function drawPoints() {
+  if (!pointsLayer) return;
+  pointsLayer.clearLayers();
+  for (const f of features) {
+    const p = f.properties;
+    if (!visible(p)) continue;
+    const [lng, lat] = f.geometry.coordinates;
+    L.circleMarker([lat, lng], {
+      radius: 5, color: "#fff", weight: 1.5, fillColor: COLORS[p.source], fillOpacity: .9
+    }).bindPopup(() => `
+      ${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ""}
+      <strong>${esc(p.date || "Date unknown")}</strong>
+      ${esc(p.place || p.country || "")}<br>
+      ${esc(p.source)}${p.observer ? " · " + esc(p.observer) : ""}<br>
+      <a href="${esc(p.url)}" target="_blank" rel="noopener">Open record</a>`)
+      .on("click", e => { if (state.picking) { e.target.closePopup(); setPick(e.latlng); } })
+      .addTo(pointsLayer);
+  }
+}
+
+function visible(props) {
+  return state.sources.has(props.source) &&
+    (!props.year || (props.year >= state.yFrom && props.year <= state.yTo));
+}
+
+function refresh() {
+  drawPoints();
+  updateStats();
+}
+
+function updateStats() {
+  const shown = features.filter(f => visible(f.properties));
+  document.getElementById("shown").textContent = shown.length.toLocaleString();
+  const cutoff = new Date(); cutoff.setFullYear(cutoff.getFullYear() - 1);
+  document.getElementById("recent").textContent =
+    shown.filter(f => f.properties.date && new Date(f.properties.date) >= cutoff).length.toLocaleString();
+
+  const counts = {};
+  for (const f of shown) if (f.properties.year) counts[f.properties.year] = (counts[f.properties.year] || 0) + 1;
+  const peak = Math.max(1, ...Object.values(counts));
+  const hist = document.getElementById("hist");
+  hist.innerHTML = "";
+  for (let y = state.yFrom; y <= state.yTo; y++) {
+    const bar = document.createElement("div");
+    bar.style.height = ((counts[y] || 0) / peak * 100) + "%";
+    bar.title = `${y}: ${counts[y] || 0}`;
+    hist.appendChild(bar);
+  }
+  document.getElementById("hMin").textContent = state.yFrom ?? "";
+  document.getElementById("hMax").textContent = state.yTo ?? "";
+}
+
+// ---------- tabs ----------
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => selectTab(t));
+  t.addEventListener("keydown", e => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; selectTab(n); n.focus(); }
+  });
+});
+function selectTab(tab) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  state.tab = tab.id === "tab-progress" ? "progress" : "sightings";
+  updateAreaVisibility();
+  if (state.tab === "progress") fitAreas();
+}
+
+// ---------- team progress ----------
+const STATUS = {
+  active:   { label: "Searching now", color: "#D9B310" },
+  planned:  { label: "Planned",       color: "#8A9478" },
+  complete: { label: "Complete",      color: "#3B4A24" }
+};
+let progress = { areas: [], catches: [] }, circles = [];
+
+async function loadProgress() {
+  try {
+    const res = await fetch("/api/progress");
+    progress = await res.json();
+  } catch { progress = { areas: [], catches: [] }; }
+  renderProgress();
+  drawAreas();
+}
+
+function areaTotals(id) {
+  const t = { piceifrons: 0, other_identified: 0, unidentified: 0, days: new Set() };
+  for (const c of progress.catches) if (!id || c.area_id === id) {
+    t.piceifrons += c.piceifrons || 0; t.other_identified += c.other_identified || 0;
+    t.unidentified += c.unidentified || 0; t.days.add(c.date);
+  }
+  t.total = t.piceifrons + t.other_identified + t.unidentified;
+  return t;
+}
+
+function renderProgress() {
+  const t = areaTotals();
+  const set = (id, v) => document.getElementById(id).textContent = v;
+  set("pUnid", t.unidentified.toLocaleString());
+  set("pTotal", t.total.toLocaleString());
+  set("pTarget", t.piceifrons.toLocaleString());
+  set("pOther", t.other_identified.toLocaleString());
+  set("pDays", t.days.size.toLocaleString());
+  const km2 = progress.areas.filter(a => a.status !== "planned")
+    .reduce((s, a) => s + Math.PI * a.radius_km ** 2, 0);
+  set("pKm", `${Math.round(km2).toLocaleString()} km²`);
+  set("pActive", `${progress.areas.filter(a => a.status === "active").length} of ${progress.areas.length}`);
+
+  const pct = t.total ? Math.round((t.total - t.unidentified) / t.total * 100) : 0;
+  document.getElementById("barId").style.width = pct + "%";
+  document.getElementById("barUn").style.width = (t.total ? 100 - pct : 0) + "%";
+  set("pctId", `${pct}% identified`);
+
+  // monthly stacked bars, last 12 months
+  const months = [], now = new Date();
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(d.toISOString().slice(0, 7));
+  }
+  const byMonth = Object.fromEntries(months.map(m => [m, { id: 0, un: 0 }]));
+  for (const c of progress.catches) {
+    const m = byMonth[(c.date || "").slice(0, 7)];
+    if (m) { m.id += (c.piceifrons || 0) + (c.other_identified || 0); m.un += c.unidentified || 0; }
+  }
+  const peak = Math.max(1, ...months.map(m => byMonth[m].id + byMonth[m].un));
+  document.getElementById("pStack").innerHTML = months.map(m => {
+    const v = byMonth[m];
+    return `<div title="${m}: ${v.id} identified, ${v.un} unidentified">
+      <i class="id" style="height:${v.id / peak * 80}px"></i><i class="un" style="height:${v.un / peak * 80}px"></i></div>`;
+  }).join("");
+  set("sMin", months[0]); set("sMax", months[11]);
+
+  const list = document.getElementById("areaList");
+  list.innerHTML = progress.areas.length ? "" : "<li><small>No search areas yet. Add them to data/team_progress.json.</small></li>";
+  for (const a of progress.areas) {
+    const at = areaTotals(a.id), st = STATUS[a.status] || STATUS.planned;
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button">
+      <span class="ring" style="border-color:${st.color}"></span>
+      <strong>${esc(a.name)}</strong><span class="status">${st.label}</span>
+      <small>${a.radius_km} km radius · ${at.total} caught, ${at.unidentified} unidentified</small></button>`;
+    li.querySelector("button").onclick = () => focusArea(a);
+    list.appendChild(li);
+  }
+
+  const sel = document.getElementById("cArea");
+  sel.innerHTML = progress.areas.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+}
+
+function drawAreas() {
+  if (!map) return;
+  circles.forEach(c => c.remove());
+  circles = progress.areas.map(a => {
+    const st = STATUS[a.status] || STATUS.planned;
+    const c = L.circle([a.lat, a.lng], {
+      radius: a.radius_km * 1000,
+      color: st.color, weight: 3, opacity: .95,
+      fillColor: st.color, fillOpacity: a.status === "active" ? .18 : .08,
+      dashArray: a.status === "planned" ? "8 6" : null
+    });
+    c.bindPopup(() => {
+      const t = areaTotals(a.id);
+      return `<strong>${esc(a.name)}</strong>
+        ${st.label} · ${a.radius_km} km radius<br>
+        ${t.total} caught: ${t.piceifrons} <i>S. piceifrons</i>, ${t.other_identified} other, ${t.unidentified} unidentified<br>
+        ${t.days.size} survey days${a.started ? ` since ${esc(a.started)}` : ""}
+        ${a.notes ? `<br>${esc(a.notes)}` : ""}`;
+    });
+    c.on("click", e => { if (state.picking) { c.closePopup(); setPick(e.latlng); } });
+    c.area = a;
+    return c;
+  });
+  updateAreaVisibility();
+}
+
+function updateAreaVisibility() {
+  const show = state.tab === "progress" || document.getElementById("showAreas").checked;
+  circles.forEach(c => show ? c.addTo(map) : c.remove());
+  if (show) pointsLayer?.eachLayer(l => l.bringToFront());
+}
+document.getElementById("showAreas").addEventListener("change", updateAreaVisibility);
+
+const areaBounds = a => L.latLng(a.lat, a.lng).toBounds(a.radius_km * 2000);
+function fitAreas() {
+  if (!map || !progress.areas.length) return;
+  const b = areaBounds(progress.areas[0]);
+  progress.areas.forEach(a => b.extend(areaBounds(a)));
+  map.fitBounds(b, { padding: [30, 30] });
+}
+function focusArea(a) {
+  const c = circles.find(x => x.area === a);
+  if (!c) return;
+  map.fitBounds(areaBounds(a), { padding: [30, 30] });
+  c.openPopup([a.lat, a.lng]);
+}
+
+document.getElementById("catchForm").onsubmit = async e => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  for (const k of ["piceifrons", "other_identified", "unidentified"]) fd[k] = parseInt(fd[k] || 0, 10);
+  const m = document.getElementById("logMsg");
+  try {
+    const res = await fetch("/api/progress/catches", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Team-Token": document.getElementById("cToken").value },
+      body: JSON.stringify(fd)
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || "The catch wasn't saved. Try again.");
+    progress.catches.push(out);
+    renderProgress();
+    e.target.reset();
+    m.textContent = "Catch saved."; m.className = "ok";
+  } catch (err) { m.textContent = err.message; m.className = "err"; }
+};
+
+// ---------- controls ----------
+document.querySelectorAll(".segmented button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".segmented button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  if (map) setBasemap(b.dataset.type);
+}));
+document.querySelectorAll(".sources input").forEach(cb => cb.addEventListener("change", () => {
+  cb.checked ? state.sources.add(cb.value) : state.sources.delete(cb.value);
+  refresh();
+}));
+for (const id of ["yFrom", "yTo"]) document.getElementById(id).addEventListener("change", () => {
+  let a = +document.getElementById("yFrom").value, b = +document.getElementById("yTo").value;
+  if (a > b) [a, b] = [b, a];
+  state.yFrom = a; state.yTo = b; refresh();
+});
+
+// ---------- location picking ----------
+const latIn = document.getElementById("lat"), lngIn = document.getElementById("lng");
+document.getElementById("pickBtn").onclick = () => {
+  if (!map) return msg("The map isn't loaded yet.", "err");
+  state.picking = true; document.body.classList.add("picking");
+  document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
+};
+document.getElementById("cancelPick").onclick = endPick;
+function endPick() { state.picking = false; document.body.classList.remove("picking"); }
+function setPick(latLng) {
+  latIn.value = latLng.lat.toFixed(5); lngIn.value = latLng.lng.toFixed(5);
+  if (!pickMarker) pickMarker = L.circleMarker(latLng, {
+    radius: 9, color: "#1F2614", weight: 3, fillColor: "#D9B310", fillOpacity: 1
+  }).bindTooltip("Your sighting").addTo(map);
+  pickMarker.setLatLng(latLng);
+  endPick();
+  document.getElementById("report").scrollIntoView({ behavior: "smooth" });
+}
+document.getElementById("geoBtn").onclick = () => {
+  if (!navigator.geolocation) return msg("This browser can't share its location. Enter coordinates instead.", "err");
+  navigator.geolocation.getCurrentPosition(
+    p => { latIn.value = p.coords.latitude.toFixed(5); lngIn.value = p.coords.longitude.toFixed(5); },
+    () => msg("Location access was blocked. Pick the spot on the map instead.", "err")
+  );
+};
+
+// ---------- photo upload ----------
+const MAX = 5, MAX_BYTES = 15 * 1024 * 1024;
+let chosen = [];
+const drop = document.getElementById("drop"), input = document.getElementById("photos");
+drop.onclick = () => input.click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
+input.onchange = () => { addFiles(input.files); input.value = ""; };
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+
+function addFiles(list) {
+  for (const f of list) {
+    if (!f.type.startsWith("image/") && !/\.hei[cf]$/i.test(f.name)) { msg(`${f.name} isn't a photo.`, "err"); continue; }
+    if (f.size > MAX_BYTES) { msg(`${f.name} is larger than 15 MB.`, "err"); continue; }
+    if (chosen.length >= MAX) { msg("You can send up to 5 photos at a time.", "err"); break; }
+    chosen.push(f);
+  }
+  renderThumbs();
+}
+function renderThumbs() {
+  const box = document.getElementById("thumbs");
+  box.innerHTML = "";
+  chosen.forEach((f, i) => {
+    const fig = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(f); img.alt = f.name;
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.textContent = "×"; rm.setAttribute("aria-label", `Remove ${f.name}`);
+    rm.onclick = () => { chosen.splice(i, 1); renderThumbs(); };
+    fig.append(img, rm); box.appendChild(fig);
+  });
+  document.getElementById("dropText").textContent =
+    chosen.length ? `${chosen.length} of ${MAX} photos added. Tap to add more.` : "Drag photos here, or tap to choose them";
+}
+
+document.getElementById("uploadForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!chosen.length) return msg("Add at least one photo.", "err");
+  if (!document.getElementById("consent").checked) return msg("Tick the box to confirm you can share these photos.", "err");
+
+  const fd = new FormData(e.target);
+  chosen.forEach(f => fd.append("photos", f));
+  fd.set("consent", "yes");
+  const btn = document.getElementById("sendBtn");
+  btn.disabled = true; btn.textContent = "Sending…"; msg("");
+  try {
+    const res = await fetch("/api/submissions", { method: "POST", body: fd });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || "The server couldn't save your photos. Try again.");
+    e.target.reset(); chosen = []; renderThumbs();
+    if (pickMarker) pickMarker.remove(), pickMarker = null;
+    msg(`Sent for review. Your reference is ${out.id}.`, "ok");
+  } catch (err) {
+    msg(err.message, "err");
+  } finally {
+    btn.disabled = false; btn.textContent = "Send for review";
+  }
+};
+
+function msg(text, kind = "") { const m = document.getElementById("formMsg"); m.textContent = text; m.className = kind; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+</script>
+<script src="/alerts/alerts.js"></script>
+</body>
+</html>
