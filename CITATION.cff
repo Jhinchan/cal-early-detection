@@ -6,6 +6,7 @@ authors:
   - given-names: Edwin
     family-names: Biju
     affiliation: "The University of Texas Rio Grande Valley"
+    orcid: "https://orcid.org/0009-0008-7511-4105"
 version: 1.0.0
 date-released: 2026-12-27
 license: MIT
